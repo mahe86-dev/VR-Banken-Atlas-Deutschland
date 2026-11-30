@@ -16,6 +16,7 @@ import {
   RegionalBenchmark,
 } from '../types/metrics';
 import {
+  formatEurCompact,
   formatInteger,
   formatMetricValue,
   formatSignedPercent,
@@ -366,11 +367,21 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
                         <th className="px-3 py-2 text-right">Einlagen</th>
                         <th className="px-3 py-2 text-right">Kredite</th>
                         <th className="px-3 py-2 text-right">LDR</th>
+                        <th className="px-3 py-2 text-right" title="Anzahl der Vorstandsmitglieder (falls veröffentlicht)">
+                          Vorstände
+                        </th>
+                        <th className="px-3 py-2 text-right" title="Gesamtbezüge des Vorstands (falls öffentlich publiziert)">
+                          Vorstand ges.
+                        </th>
+                        <th className="px-3 py-2 text-right" title="Durchschnittliche Vergütung pro Vorstandsmitglied">
+                          Ø / Vorstand
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {banks.map((b) => {
                         const badge = BANK_TYPE_LABELS[b.bankType] ?? BANK_TYPE_LABELS.standard;
+                        const bc = b.boardCompensation ?? null;
                         return (
                           <tr
                             key={`${b.rank}-${b.name}`}
@@ -413,12 +424,48 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
                             <td className="font-mono-num px-3 py-2 text-right" style={{ color: 'var(--text-secondary)' }}>
                               {formatMetricValue(b.loanToDepositRatio, 'percent', true)}
                             </td>
+                            <td
+                              className="font-mono-num px-3 py-2 text-right"
+                              style={{ color: 'var(--text-secondary)' }}
+                              title={bc ? `${bc.source}` : undefined}
+                            >
+                              {bc ? bc.memberCount : ''}
+                            </td>
+                            <td
+                              className="font-mono-num px-3 py-2 text-right"
+                              style={{ color: 'var(--text-primary)' }}
+                              title={bc ? `${formatInteger(bc.totalEur)} € · ${bc.source}` : undefined}
+                            >
+                              {bc ? (
+                                <div>
+                                  <div className="font-semibold">{formatEurCompact(bc.totalEur)}</div>
+                                  {bc.reportYear !== selectedYear && (
+                                    <div className="text-[9px]" style={{ color: 'var(--text-muted)' }}>
+                                      GJ {bc.reportYear}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                ''
+                              )}
+                            </td>
+                            <td
+                              className="font-mono-num px-3 py-2 text-right font-semibold"
+                              style={{ color: 'var(--accent-primary)' }}
+                              title={bc && bc.avgPerMemberEur ? `${formatInteger(bc.avgPerMemberEur)} € Ø · ${bc.source}` : undefined}
+                            >
+                              {bc ? formatEurCompact(bc.avgPerMemberEur) : ''}
+                            </td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 </div>
+
+                <p className="text-[10px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+                  Zusatzinfo Vorstandsvergütung: Ausgewiesen werden ausschließlich öffentlich in Geschäfts- bzw. Offenlegungsberichten publizierte Gesamtbezüge des Vorstands. Leere Felder bedeuten, dass das Institut keine Vorstandsbezüge öffentlich ausweist (häufig Schutzklausel nach § 286 Abs. 4 HGB) bzw. kein veröffentlichter Wert vorliegt.
+                </p>
               </section>
             </>
           )}

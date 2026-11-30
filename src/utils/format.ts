@@ -50,6 +50,21 @@ export function formatMioToSmartEur(mio: number | null | undefined): string {
   return formatMetricValue(mio, 'mio_eur', false);
 }
 
+/** Formats Euro amounts (e.g. board compensation) concisely in Tsd. € or Mio. €; returns '' when unknown. */
+export function formatEurCompact(eur: number | null | undefined): string {
+  if (eur === null || eur === undefined || Number.isNaN(eur)) {
+    return '';
+  }
+  const abs = Math.abs(eur);
+  if (abs >= 1_000_000) {
+    return `${nf2.format(eur / 1_000_000)} Mio. €`;
+  }
+  if (abs >= 1_000) {
+    return `${nf0.format(Math.round(eur / 1_000))} Tsd. €`;
+  }
+  return `${nf0.format(eur)} €`;
+}
+
 export function computeCagr(startVal: number, endVal: number, yearsDiff: number): number | null {
   if (startVal <= 0 || endVal <= 0 || yearsDiff <= 0) return null;
   return (Math.pow(endVal / startVal, 1 / yearsDiff) - 1) * 100;

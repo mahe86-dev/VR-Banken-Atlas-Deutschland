@@ -12,13 +12,19 @@ import {
   YAxis,
 } from 'recharts';
 import { ShieldCheck, TrendingUp, Users, X } from 'lucide-react';
-import { CapitalBenchmark, NationalYearBenchmark, RegionalBenchmark } from '../types/metrics';
-import { formatInteger, formatMetricValue } from '../utils/format';
+import {
+  BoardCompensationSummaryRow,
+  CapitalBenchmark,
+  NationalYearBenchmark,
+  RegionalBenchmark,
+} from '../types/metrics';
+import { formatEurCompact, formatInteger, formatMetricValue } from '../utils/format';
 
 interface BenchmarksModalProps {
   nationalByYear: Record<string, NationalYearBenchmark>;
   capital2025: CapitalBenchmark;
   regionalBenchmarks: RegionalBenchmark[];
+  boardCompensationSummary?: BoardCompensationSummaryRow[];
   onClose: () => void;
   isDark: boolean;
 }
@@ -27,6 +33,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
   nationalByYear,
   capital2025,
   regionalBenchmarks,
+  boardCompensationSummary = [],
   onClose,
   isDark,
 }) => {
@@ -268,6 +275,78 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
               ))}
             </div>
           </div>
+
+          {/* Published Board Compensation Overview (Selection of Major VR-Banken) */}
+          {boardCompensationSummary.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Veröffentlichte Vorstandsvergütungen (Auswahl großer VR-Banken)
+                </h3>
+                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  Nur Institute mit publizierten Angaben (ohne § 286 Abs. 4 HGB Verzicht)
+                </span>
+              </div>
+              <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border-subtle)' }}>
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr
+                      className="border-b text-[10px] font-semibold uppercase tracking-wider"
+                      style={{
+                        backgroundColor: 'var(--bg-surface-alt)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
+                      <th className="px-3 py-2">Institut &amp; Ort</th>
+                      <th className="px-3 py-2 text-right">GJ</th>
+                      <th className="px-3 py-2 text-right">Vorstände</th>
+                      <th className="px-3 py-2 text-right">Vorstand ges.</th>
+                      <th className="px-3 py-2 text-right">Ø / Vorstand</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {boardCompensationSummary.map((row) => (
+                      <tr
+                        key={row.name}
+                        className="border-b last:border-b-0"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                      >
+                        <td className="px-3 py-2">
+                          <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                            {row.name}
+                          </div>
+                          <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                            {row.ort} · {row.source}
+                          </div>
+                        </td>
+                        <td className="font-mono-num px-3 py-2 text-right" style={{ color: 'var(--text-muted)' }}>
+                          {row.reportYear}
+                        </td>
+                        <td className="font-mono-num px-3 py-2 text-right" style={{ color: 'var(--text-secondary)' }}>
+                          {row.memberCount}
+                        </td>
+                        <td
+                          className="font-mono-num px-3 py-2 text-right font-semibold"
+                          style={{ color: 'var(--text-primary)' }}
+                          title={`${formatInteger(row.totalEur)} €`}
+                        >
+                          {formatEurCompact(row.totalEur)}
+                        </td>
+                        <td
+                          className="font-mono-num px-3 py-2 text-right font-bold"
+                          style={{ color: 'var(--accent-primary)' }}
+                          title={row.avgPerMemberEur ? `${formatInteger(row.avgPerMemberEur)} €` : undefined}
+                        >
+                          {formatEurCompact(row.avgPerMemberEur)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

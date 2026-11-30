@@ -840,6 +840,33 @@ def main() -> None:
     parsed_banks = json.loads((PROC_DIR / "parsed_bvr_banks.json").read_text(encoding="utf-8"))
     benchmarks = json.loads((PROC_DIR / "national_benchmarks.json").read_text(encoding="utf-8"))
 
+    board_comp_path = Path(__file__).resolve().parent / "board_compensation.json"
+    board_comp_entries: list[dict[str, Any]] = (
+        json.loads(board_comp_path.read_text(encoding="utf-8")) if board_comp_path.exists() else []
+    )
+
+    def lookup_board_comp(bank_name: str, yr: int) -> dict[str, Any] | None:
+        low = bank_name.lower()
+        for entry in board_comp_entries:
+            if any(sub in low for sub in entry["matchSubstrings"]):
+                recs = entry["records"]
+                # Prefer exact year match; if viewing 2025 and only 2024 is published yet, show 2024 clearly tagged
+                exact = next((r for r in recs if r["year"] == yr), None)
+                chosen = exact
+                if chosen is None and yr == 2025:
+                    chosen = next((r for r in recs if r["year"] == 2024), None)
+                if chosen is not None:
+                    total = int(chosen["boardTotalEur"])
+                    cnt = int(chosen["boardMemberCount"])
+                    return {
+                        "totalEur": total,
+                        "memberCount": cnt,
+                        "avgPerMemberEur": round(total / cnt) if cnt > 0 else None,
+                        "reportYear": int(chosen["year"]),
+                        "source": chosen["source"],
+                    }
+        return None
+
     years = sorted(int(y) for y in parsed_banks.keys() if len(parsed_banks[y]) > 0)
     print(f"Processing {len(years)} years: {years}")
 
@@ -908,6 +935,7 @@ def main() -> None:
                     else None,
                     "bankType": b["bankType"],
                     "isSupraregional": b["isSupraregional"],
+                    "boardCompensation": lookup_board_comp(b["name"], yr),
                 }
                 for b in blist
             ]
@@ -962,6 +990,7 @@ def main() -> None:
                     else None,
                     "bankType": b["bankType"],
                     "isSupraregional": b["isSupraregional"],
+                    "boardCompensation": lookup_board_comp(b["name"], yr),
                 }
                 for b in blist[:60]
             ]
@@ -978,6 +1007,26 @@ def main() -> None:
             "historyExclSpecial": hist_excl,
             "banksByYear": banks_by_year,
         }
+
+    # Add verified board compensation overview list to benchmarks
+    board_summary = []
+    for entry in board_comp_entries:
+        latest_rec = sorted(entry["records"], key=lambda r: r["year"], reverse=True)[0]
+        total = int(latest_rec["boardTotalEur"])
+        cnt = int(latest_rec["boardMemberCount"])
+        board_summary.append(
+            {
+                "name": entry["canonicalName"],
+                "ort": entry["ort"],
+                "reportYear": int(latest_rec["year"]),
+                "totalEur": total,
+                "memberCount": cnt,
+                "avgPerMemberEur": round(total / cnt) if cnt > 0 else None,
+                "source": latest_rec["source"],
+            }
+        )
+    board_summary.sort(key=lambda x: x["avgPerMemberEur"] or 0, reverse=True)
+    benchmarks["boardCompensationSummary"] = board_summary
 
     dataset = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),

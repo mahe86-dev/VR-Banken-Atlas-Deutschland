@@ -52,6 +52,24 @@ export interface YearMetrics {
   yoyKreditePct: number | null;
 }
 
+export interface BoardCompensation {
+  totalEur: number;
+  memberCount: number;
+  avgPerMemberEur: number | null;
+  reportYear: number;
+  source: string;
+}
+
+export interface BoardCompensationSummaryRow {
+  name: string;
+  ort: string;
+  reportYear: number;
+  totalEur: number;
+  memberCount: number;
+  avgPerMemberEur: number | null;
+  source: string;
+}
+
 export interface BankRecord {
   rank: number;
   name: string;
@@ -63,6 +81,7 @@ export interface BankRecord {
   loanToDepositRatio: number | null;
   bankType: 'standard' | 'sparda' | 'psd' | 'spezial';
   isSupraregional: boolean;
+  boardCompensation?: BoardCompensation | null;
 }
 
 export interface DistrictRecord {
@@ -144,6 +163,7 @@ export interface VRAtlasDataset {
     nationalByYear: Record<string, NationalYearBenchmark>;
     capital2025: CapitalBenchmark;
     regionalBenchmarks: RegionalBenchmark[];
+    boardCompensationSummary?: BoardCompensationSummaryRow[];
   };
 }
 

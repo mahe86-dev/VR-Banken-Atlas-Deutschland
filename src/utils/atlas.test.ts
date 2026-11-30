@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeCagr,
   computeTotalChangePct,
+  formatEurCompact,
   formatMetricValue,
   formatSignedPercent,
 } from './format';
@@ -20,6 +21,13 @@ describe('Financial number formatting', () => {
     expect(formatMetricValue(null, 'mio_eur')).toBe('k. A.');
     expect(formatSignedPercent(4.2)).toBe('+4,2 %');
     expect(formatSignedPercent(-1.7)).toBe('-1,7 %');
+  });
+
+  it('formats board compensation in Mio./Tsd. € and leaves unknown values empty', () => {
+    expect(formatEurCompact(6577000)).toBe('6,58 Mio. €');
+    expect(formatEurCompact(530247)).toBe('530 Tsd. €');
+    expect(formatEurCompact(null)).toBe('');
+    expect(formatEurCompact(undefined)).toBe('');
   });
 
   it('computes CAGR and total percentage change accurately', () => {

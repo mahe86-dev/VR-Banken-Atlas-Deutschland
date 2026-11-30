@@ -358,6 +358,7 @@ export default function App() {
           nationalByYear={dataset.benchmarks.nationalByYear}
           capital2025={dataset.benchmarks.capital2025}
           regionalBenchmarks={dataset.benchmarks.regionalBenchmarks}
+          boardCompensationSummary={dataset.benchmarks.boardCompensationSummary}
           onClose={() => setShowBenchmarks(false)}
           isDark={isDark}
         />

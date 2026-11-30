@@ -1,0 +1,149 @@
+[
+  {
+    "matchSubstrings": ["deutsche apotheker- und ärztebank"],
+    "canonicalName": "Deutsche Apotheker- und Ärztebank eG",
+    "ort": "Düsseldorf",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 6577000,
+        "boardMemberCount": 5,
+        "source": "apoBank Geschäftsbericht 2025 (gewährte Gesamtbezüge)"
+      },
+      {
+        "year": 2024,
+        "boardTotalEur": 6330000,
+        "boardMemberCount": 5,
+        "source": "apoBank Geschäftsbericht 2025 (Vorjahresvergleich, gewährt)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["frankfurter volksbank"],
+    "canonicalName": "Frankfurter Volksbank Rhein/Main eG",
+    "ort": "Frankfurt am Main",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 4241977,
+        "boardMemberCount": 8,
+        "source": "Geschäftsbericht 2025 (HGB-Anhang)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["sparda-bank baden-württemberg"],
+    "canonicalName": "Sparda-Bank Baden-Württemberg eG",
+    "ort": "Stuttgart",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 2710213,
+        "boardMemberCount": 4,
+        "source": "Geschäftsbericht 2025 (HGB-Anhang; Generationenwechsel)"
+      },
+      {
+        "year": 2024,
+        "boardTotalEur": 1981960,
+        "boardMemberCount": 4,
+        "source": "Geschäftsbericht 2024 (HGB-Anhang)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["volksbank pur"],
+    "canonicalName": "Volksbank pur eG",
+    "ort": "Karlsruhe",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 2959564,
+        "boardMemberCount": 3,
+        "source": "Geschäftsbericht 2025 (HGB-Anhang)"
+      },
+      {
+        "year": 2023,
+        "boardTotalEur": 3514023,
+        "boardMemberCount": 3,
+        "source": "Geschäftsbericht 2023 (HGB-Anhang)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["gls gemeinschaftsbank"],
+    "canonicalName": "GLS Gemeinschaftsbank e.G.",
+    "ort": "Bochum",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 1172839,
+        "boardMemberCount": 3,
+        "source": "Jahresabschluss 2025 (HGB-Anhang)"
+      },
+      {
+        "year": 2024,
+        "boardTotalEur": 841069,
+        "boardMemberCount": 3,
+        "source": "Jahresabschluss 2024 (HGB-Anhang)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["volksbank im münsterland"],
+    "canonicalName": "Volksbank im Münsterland eG",
+    "ort": "Münster",
+    "records": [
+      {
+        "year": 2024,
+        "boardTotalEur": 5183413,
+        "boardMemberCount": 4,
+        "source": "Jahresabschluss 2024 (HGB-Anhang; Fusionsjahr)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["sparda-bank münchen"],
+    "canonicalName": "Sparda-Bank München eG",
+    "ort": "München",
+    "records": [
+      {
+        "year": 2024,
+        "boardTotalEur": 1774000,
+        "boardMemberCount": 6,
+        "source": "Offenlegungsbericht 2024 (EU REM1, feste Vergütung inkl. anteiliger Mandate)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["bank im bistum essen"],
+    "canonicalName": "BANK IM BISTUM ESSEN eG",
+    "ort": "Essen",
+    "records": [
+      {
+        "year": 2024,
+        "boardTotalEur": 1572739,
+        "boardMemberCount": 3,
+        "source": "Jahresabschluss 2024 (HGB-Anhang)"
+      }
+    ]
+  },
+  {
+    "matchSubstrings": ["bank für kirche und diakonie"],
+    "canonicalName": "Bank für Kirche und Diakonie eG - KD-Bank",
+    "ort": "Dortmund",
+    "records": [
+      {
+        "year": 2025,
+        "boardTotalEur": 2315734,
+        "boardMemberCount": 4,
+        "source": "Jahresabschluss 2025 (HGB-Anhang)"
+      },
+      {
+        "year": 2024,
+        "boardTotalEur": 2214595,
+        "boardMemberCount": 4,
+        "source": "Jahresabschluss 2024 (HGB-Anhang)"
+      }
+    ]
+  }
+]
