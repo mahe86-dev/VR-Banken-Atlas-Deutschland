@@ -1,0 +1,23 @@
+# Dependencies & Build Output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Python Virtual Environment & Raw Third-Party Downloads (not committed to public repo)
+pipeline/.venv/
+pipeline/raw/
+pipeline/processed/
+pipeline/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Environment & Local Secrets
+.env
+.env.*
+
+# Editor & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
