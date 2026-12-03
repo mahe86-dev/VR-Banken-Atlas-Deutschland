@@ -39,6 +39,15 @@ export function formatSignedPercent(value: number | null | undefined): string {
   return `${sign}${nf1.format(value)} %`;
 }
 
+/** Vorzeichenbehaftete Differenz in Prozentpunkten, z. B. „+1,2 %-Pkt.“ */
+export function formatSignedPoints(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return '—';
+  }
+  const sign = value > 0 ? '+' : '';
+  return `${sign}${nf1.format(value)} %-Pkt.`;
+}
+
 export function formatInteger(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return 'k. A.';
@@ -84,6 +93,24 @@ export function getMetricStep(metric: MetricDefinition, min: number, max: number
   if (span <= 2000) return 10;
   if (span <= 20000) return 50;
   return 100;
+}
+
+/** Rundet Gleitkomma-Artefakte (z. B. 0.30000000000000004) auf die Nachkommastellen der Schrittweite. */
+function roundToStep(value: number, step: number): number {
+  const decimals = Math.max(0, -Math.floor(Math.log10(step)));
+  return Number(value.toFixed(decimals));
+}
+
+/**
+ * Richtet den Slider-Wertebereich auf die Schrittweite aus, damit (max − min) ein ganzzahliges
+ * Vielfaches von step ist. Sonst kann ein <input type="range"> das Maximum nicht erreichen und
+ * der Bezirk mit dem höchsten Wert fällt beim Ziehen des rechten Reglers sofort aus dem Filter.
+ */
+export function alignDomainToStep(min: number, max: number, step: number): [number, number] {
+  const lo = roundToStep(Math.floor(min / step + 1e-9) * step, step);
+  let hi = roundToStep(Math.ceil(max / step - 1e-9) * step, step);
+  if (hi <= lo) hi = roundToStep(lo + step, step);
+  return [lo, hi];
 }
 
 export function isGrowthMetric(id: MetricKey): boolean {

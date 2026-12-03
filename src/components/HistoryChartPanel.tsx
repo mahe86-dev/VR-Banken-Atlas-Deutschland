@@ -19,6 +19,8 @@ import {
   computeTotalChangePct,
   formatMetricValue,
   formatSignedPercent,
+  formatSignedPoints,
+  isGrowthMetric,
 } from '../utils/format';
 
 interface HistoryChartPanelProps {
@@ -48,6 +50,16 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
   const [showBenchmark, setShowBenchmark] = useState<boolean>(!metric.isAdditive);
 
   const histSource = includeSpecialBanks ? district.history : district.historyExclSpecial;
+  // Quoten (LDR, Sparanteil) werden in Prozentpunkten verglichen, Wachstumsraten gar nicht.
+  const isQuota = metric.unit === 'percent' && !isGrowthMetric(metric.id);
+  const isLand = district.type === 'Bundesland';
+  // Vergleichswert: additive Größen = Durchschnitt je Bezirk mit VR-Hauptsitz;
+  // Quoten, Pro-Kopf-Werte und Wachstumsraten = Wert für Deutschland insgesamt.
+  const benchmarkLabel = metric.isAdditive
+    ? isLand
+      ? 'Ø je Bundesland'
+      : 'Ø je Kreis mit Hauptsitz'
+    : 'Deutschland gesamt';
 
   const series = useMemo(() => {
     return years.map((yr, idx) => {
@@ -61,21 +73,24 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
         val !== null && prevVal !== null && prevVal > 0 && metric.unit !== 'percent'
           ? ((val - prevVal) / prevVal) * 100
           : null;
+      const deltaPts = val !== null && prevVal !== null && isQuota ? val - prevVal : null;
       const avgVal = nationalAveragesByYear[ys]?.[metric.id] ?? null;
       return {
         year: yr,
         value: val,
         benchmark: avgVal,
         deltaPct,
+        deltaPts,
       };
     });
-  }, [years, histSource, metric.id, metric.unit, nationalAveragesByYear]);
+  }, [years, histSource, metric.id, metric.unit, isQuota, nationalAveragesByYear]);
 
   const validPoints = series.filter((p) => p.value !== null) as Array<{
     year: number;
     value: number;
     benchmark: number | null;
     deltaPct: number | null;
+    deltaPts: number | null;
   }>;
 
   const firstPt = validPoints[0];
@@ -84,6 +99,7 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
     firstPt && lastPt && validPoints.length >= 2 && metric.unit !== 'percent'
       ? computeTotalChangePct(firstPt.value, lastPt.value)
       : null;
+  const totalChangePts = firstPt && lastPt && validPoints.length >= 2 && isQuota ? lastPt.value - firstPt.value : null;
   const cagr =
     firstPt && lastPt && lastPt.year > firstPt.year && metric.unit !== 'percent'
       ? computeCagr(firstPt.value, lastPt.value, lastPt.year - firstPt.year)
@@ -96,13 +112,14 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
 
   const customTooltip = ({ active, payload, label }: {
     active?: boolean;
-    payload?: Array<{ dataKey: string; value: number | null; payload: { deltaPct: number | null } }>;
+    payload?: Array<{ dataKey: string; value: number | null; payload: { deltaPct: number | null; deltaPts: number | null } }>;
     label?: number;
   }) => {
     if (!active || !payload || payload.length === 0) return null;
     const mainEntry = payload.find((p) => p.dataKey === 'value');
     const bmEntry = payload.find((p) => p.dataKey === 'benchmark');
     const delta = mainEntry?.payload?.deltaPct ?? null;
+    const deltaPts = mainEntry?.payload?.deltaPts ?? null;
 
     return (
       <div
@@ -132,9 +149,20 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
             </span>
           </div>
         )}
+        {deltaPts !== null && (
+          <div className="flex items-center justify-between gap-4 pt-0.5">
+            <span style={{ color: 'var(--text-muted)' }}>Zum Vorjahr:</span>
+            <span
+              className="font-mono-num font-semibold"
+              style={{ color: deltaPts >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)' }}
+            >
+              {formatSignedPoints(deltaPts)}
+            </span>
+          </div>
+        )}
         {showBenchmark && bmEntry && bmEntry.value !== null && (
           <div className="mt-1 flex items-center justify-between gap-4 border-t pt-1" style={{ borderColor: 'var(--border-subtle)' }}>
-            <span style={{ color: 'var(--text-muted)' }}>Ø Deutschland:</span>
+            <span style={{ color: 'var(--text-muted)' }}>{benchmarkLabel}:</span>
             <span className="font-mono-num font-semibold" style={{ color: strokeBenchmark }}>
               {formatMetricValue(bmEntry.value, metric.unit, false)}
             </span>
@@ -179,6 +207,11 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
           <button
             type="button"
             onClick={() => setShowBenchmark((v) => !v)}
+            title={
+              metric.isAdditive
+                ? `Vergleichslinie: Durchschnitt je ${isLand ? 'Bundesland' : 'Kreis'} mit eigenem VR-Bank-Hauptsitz`
+                : 'Vergleichslinie: Wert für Deutschland insgesamt (Summe aller Banken)'
+            }
             className="rounded-md border px-2 py-1 text-[11px] font-medium transition"
             style={{
               backgroundColor: showBenchmark
@@ -188,7 +221,7 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
               color: showBenchmark ? 'var(--accent-gold)' : 'var(--text-muted)',
             }}
           >
-            Ø DE-Vergleich
+            {metric.isAdditive ? 'Ø-Vergleich' : 'DE-Vergleich'}
           </button>
 
           {/* Chart Type Toggle */}
@@ -266,6 +299,20 @@ export const HistoryChartPanel: React.FC<HistoryChartPanelProps> = ({
                 style={{ color: totalChange >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)' }}
               >
                 {formatSignedPercent(totalChange)}
+              </span>
+            </div>
+          )}
+          {totalChangePts !== null && (
+            <div
+              className="rounded-lg border px-2.5 py-1"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            >
+              <span style={{ color: 'var(--text-muted)' }}>Gesamt: </span>
+              <span
+                className="font-mono-num font-bold"
+                style={{ color: totalChangePts >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)' }}
+              >
+                {formatSignedPoints(totalChangePts)}
               </span>
             </div>
           )}

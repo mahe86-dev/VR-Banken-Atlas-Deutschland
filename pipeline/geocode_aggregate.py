@@ -273,7 +273,6 @@ MANUAL_ORT_TO_AGS: dict[str, str] = {
     "bad berleburg": "05970",
     "bad driburg": "05762",
     "bad lippspringe": "05774",
-    "bad hersfeld": "06632",
     "bad münder": "03252",
     "bad lauterberg": "03159",
     "bad gandersheim": "03155",
@@ -363,10 +362,6 @@ MANUAL_ORT_TO_AGS: dict[str, str] = {
     "bad rodach": "09473",
     "bad heilbrunn": "09173",
     "bad bayersoien": "09180",
-    "bad feilnbach": "09187",
-    "bad endorf": "09187",
-    "bad wörishofen": "09778",
-    "bad tölz": "09173",
     "bad neustadt a.d. saale": "09673",
     "neumarkt": "09373",
     "neumarkt i.d.opf.": "09373",
@@ -396,7 +391,81 @@ MANUAL_ORT_TO_AGS: dict[str, str] = {
     "viehhausen": "09375",
     "wiesedermeer": "03462",
     "wyhl": "08316",
+    # Ortsangaben mit Zusatz, deren Grundname sonst einem gleichnamigen Ort zugeordnet würde
+    "halle (westf.)": "05754",
+    "halle/westf.": "05754",
+    "hamm/sieg": "07132",
+    "borken/hess.": "06634",
+    "lauterbach (hess.)": "06535",
+    "lauterbach (hessen)": "06535",
+    "lauterbach/hess.": "06535",
+    "neustadt/wied": "07138",
+    "taufkirchen/vils": "09177",
+    "haag i. ob.": "09183",
+    "lauf a. d. pegn.": "09574",
+    "ebersbach-neugersdorf": "14626",
+    # Mehrdeutige Ortsnamen, bei denen der Genossenschaftsbank-Sitz eindeutig ist
+    "ehingen": "08425",   # Ehingen (Donau), nicht Ehingen (Mittelfranken)
+    "lahr": "08317",      # Lahr/Schwarzwald, nicht Lahr (Eifel)
+    "greven": "05566",    # Greven (Westf.), nicht Greven (Mecklenburg)
+    "gronau": "05554",    # Gronau (Westf.), nicht Gronau (Leine)
+    "rhede": "05554",     # Rhede (Westf.), nicht Rhede (Ems)
+    "husum": "01054",     # Husum (Nordfriesland), nicht Husum (Nienburg)
+    "leezen": "01060",    # Leezen (Segeberg), nicht Leezen (Mecklenburg)
+    "mölln": "01053",     # Mölln (Lauenburg), nicht Mölln (Seenplatte)
 }
+
+# Sitz-Korrekturen, die nur zusammen mit dem Banknamen eindeutig sind: (Ort, Teilstring im Banknamen) -> AGS.
+# Jeder Eintrag ist gegen den tatsächlichen Hauptsitz geprüft (Bank-Website / BIC-Verzeichnis).
+BANK_AGS_OVERRIDES: list[tuple[str, str, str]] = [
+    ("halle", "westf", "05754"),                       # Volksbank Halle/Westf. -> Kreis Gütersloh
+    ("hamm", "hamm/sieg", "07132"),                    # Volksbank Hamm/Sieg (auch mit Ortsangabe "Hamm")
+    ("neustadt", "raiffeisenbank neustadt eg", "07138"),  # Neustadt (Wied); nicht "Neustadt-Vohenstrauß"
+    ("brühl", "rhein-erft", "05362"),                  # Brühl (Rheinland)
+    ("brühl", "brühler bank", "05362"),                # Brühler Bank, Tiergartenstraße, 50321 Brühl
+    ("elsdorf", "erft", "05362"),                      # Volksbank Erft, Elsdorf (Rheinland)
+    ("neuhausen", "filder", "08116"),                  # Neuhausen auf den Fildern
+    ("rimbach", "weschnitztal", "06431"),              # Rimbach (Odenwald), Kreis Bergstraße
+    ("wald", "görisried", "09777"),                    # Wald (Ostallgäu)
+    ("hermsdorf", "hermsdorfer kreuz", "16074"),       # Hermsdorf (Thüringen)
+    ("eisenberg", "volksbank eisenberg", "16074"),     # Eisenberg (Thüringen)
+    ("freudenberg", "niederfischbach", "05970"),       # Freudenberg (Siegerland)
+    ("dettingen", "dettinger bank", "08415"),          # Dettingen an der Erms (Karlstraße 74)
+    ("senden", "volksbank senden", "05558"),           # Senden (Westf.), Kreis Coesfeld
+    ("rosenberg", "kirnau", "08225"),                  # Rosenberg (Baden), Neckar-Odenwald-Kreis
+    ("rottenburg", "pfeffenhausen", "09274"),          # Rottenburg a.d. Laaber, Landkreis Landshut
+    ("mühlhausen", "ebrachgrund", "09572"),            # Mühlhausen (Mittelfranken), Erlangen-Höchstadt
+    ("rottenburg", "ammergäu", "08416"),               # Rottenburg am Neckar
+    # Geprüfte Fälle, die sonst nur per Gleichstand (Reihenfolge der GeoNames-Datei) entschieden würden
+    ("aschau", "samerberg", "09187"),
+    ("ascheberg", "ascheberg", "05558"),
+    ("bechhofen", "bechhofen", "09571"),
+    ("beilstein", "ilsfeld", "08125"),
+    ("dornburg", "langendernbach", "06533"),
+    ("erlenbach", "raiffeisenbank erlenbach", "08125"),
+    ("eurasburg", "beuerberg", "09173"),
+    ("falkenstein", "falkenstein-wörth", "09372"),
+    ("fischbach", "nahe", "07134"),
+    ("gemünden", "spar-u.kredit-bank", "06635"),         # Gemünden (Wohra), Waldeck-Frankenberg (Ortsangabe ab 2024)
+    ("hardt", "aichhalden", "08325"),
+    ("heilbronn-biberach", "böllingertal", "08121"),
+    ("heimbach", "volksbank heimbach", "05358"),
+    ("holzkirchen", "otterfing", "09182"),
+    ("hude", "ganderkesee", "03458"),
+    ("krautheim", "volksbank krautheim", "08126"),
+    ("langen", "dreieich", "06438"),
+    ("leonberg", "strohgäu", "08115"),
+    ("limbach", "volksbank limbach", "08225"),
+    ("münchen-forstenried", "münchen-süd", "09162"),
+    ("petersberg", "biebergrund", "06631"),
+    ("reichelsheim", "horlofftal", "06440"),
+    ("rodenbach", "raiffeisenbank", "06435"),
+    ("simmern", "volksbank", "07140"),
+    ("wangen", "raiffeisenbank wangen", "08117"),      # 73117 Wangen (Kreis Göppingen)
+    ("westhausen", "westhausen", "08136"),
+    ("winsen", "lüneburger heide", "03353"),
+    ("winterbach", "winterbacher bank", "08119"),
+]
 
 
 def norm(s: str) -> str:
@@ -407,6 +476,10 @@ def norm(s: str) -> str:
 
 
 MANUAL_ORT_NORM: dict[str, str] = {norm(k): v for k, v in MANUAL_ORT_TO_AGS.items()}
+BANK_AGS_OVERRIDES_NORM: list[tuple[str, str, str]] = [(norm(o), norm(n), a) for o, n, a in BANK_AGS_OVERRIDES]
+
+# Diagnose: Zuordnungen, die nicht eindeutig waren (Gleichstand o. ä.) – werden am Ende ausgegeben.
+AMBIGUOUS_RESOLUTIONS: list[tuple[str, str, str, list[str]]] = []
 
 
 def clean_ort_variants(ort: str) -> list[str]:
@@ -541,21 +614,28 @@ def load_bkg_geodata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, A
 def load_populations(valid_ags: set[str]) -> dict[str, int]:
     """Load district population from Wikidata P440/P1082 with clean fallbacks."""
     wd = json.loads((RAW_DIR / "ref" / "wikidata_districts.json").read_text(encoding="utf-8"))
-    pops: dict[str, list[int]] = defaultdict(list)
+    # Je Kreis: (exakter AGS-Treffer?, Stichtag, Einwohner). Bevorzugt wird der aktuelle Kreis selbst
+    # (nicht ein per AGS_REMAP zugeordneter Altkreis) und davon der jüngste Stichtag. Ältere Rohdaten
+    # ohne Stichtag (Spalte popDate fehlt) fallen auf den Maximalwert zurück.
+    candidates: dict[str, list[tuple[int, str, int]]] = defaultdict(list)
     for row in wd["results"]["bindings"]:
-        ags = row["ags"]["value"].strip().zfill(5)
-        ags = AGS_REMAP.get(ags, ags)
+        raw_ags = row["ags"]["value"].strip().zfill(5)
+        ags = AGS_REMAP.get(raw_ags, raw_ags)
         if ags in valid_ags and "pop" in row:
             try:
                 val = int(float(row["pop"]["value"]))
-                if val > 10000:
-                    pops[ags].append(val)
             except ValueError:
-                pass
+                continue
+            if val > 10000:
+                date = row.get("popDate", {}).get("value", "")[:10]
+                candidates[ags].append((1 if raw_ags == ags else 0, date, val))
     result: dict[str, int] = {}
-    for ags, vals in pops.items():
-        # Take max (most recent/total district population if multiple entries)
-        result[ags] = max(vals)
+    chosen_dates: dict[str, int] = defaultdict(int)
+    for ags, vals in candidates.items():
+        best = max(vals)  # exakter AGS > jüngster Stichtag > größter Wert
+        result[ags] = best[2]
+        chosen_dates[best[1][:4] or "ohne Datum"] += 1
+    print(f"  Einwohner-Stichtage (Jahr: Anzahl Kreise): {dict(sorted(chosen_dates.items()))}")
 
     # Known Destatis fallbacks for any Kreise missing in Wikidata
     fallback_pops = {
@@ -663,8 +743,14 @@ def disambiguate_candidates(
         "13": ("mecklenburg", "vorpommern", "rügen", "usedom", "rostock", "schwerin", "neubrandenburg", "stralsund", "greifswald", "wismar", "güstrow", "ludwigslust", "parchim", "demmin", "müritz"),
     }
 
-    best_score = -1
-    best_ags = candidates[0]["ags"]
+    state_hints["06"] = state_hints["06"] + ("hess",)
+
+    def has_word_prefix(keyword: str) -> bool:
+        # Hinweis muss am Wortanfang stehen ("inn" trifft "Rottal-Inn", aber nicht "Gewinn");
+        # Hinweise werden wie der Kontext normalisiert (ß -> ss), sonst greifen sie nie.
+        return re.search(r"(?<![a-z0-9äöü])" + re.escape(norm(keyword)), ctx) is not None
+
+    scored: list[tuple[int, str]] = []
     for c in candidates:
         ags = c["ags"]
         meta = kreise_meta[ags]
@@ -679,17 +765,21 @@ def disambiguate_candidates(
             score += 30
         # State regional hints
         for kw in state_hints.get(meta["stateCode"], ()):
-            if kw in ctx:
+            if has_word_prefix(kw):
                 score += 18
         # Prefer kreisfreie Stadt or exact Kreis center when Ort == Kreis name
         if c.get("isKreisCenter") == "1":
             score += 12
         if meta["type"] == "Kreisfreie Stadt" and norm(ort) == k_norm:
             score += 10
-        if score > best_score:
-            best_score = score
-            best_ags = ags
-    return best_ags
+        scored.append((score, ags))
+
+    best_score = max(s for s, _ in scored)
+    winners = [a for s, a in scored if s == best_score]
+    if len(set(winners)) > 1:
+        # Gleichstand: Ergebnis hängt nur von der Reihenfolge in GeoNames ab -> zur manuellen Prüfung melden
+        AMBIGUOUS_RESOLUTIONS.append((name, ort, winners[0], sorted(set(winners))))
+    return winners[0]
 
 
 def resolve_bank_ags(
@@ -700,6 +790,12 @@ def resolve_bank_ags(
     ort = bank["ort"]
     name = bank["name"]
     n_ort = norm(ort)
+    n_name = norm(name)
+
+    # 0. Geprüfte Sitz-Korrekturen für mehrdeutige Ortsnamen (Ort + Bankname)
+    for o_key, name_key, ags in BANK_AGS_OVERRIDES_NORM:
+        if (n_ort == o_key or n_ort.startswith(o_key + " ") or n_ort.startswith(o_key + "/")) and name_key in n_name:
+            return ags
 
     # 1. Exact manual override check (only when unambiguous — check Neustadt/Münster context first)
     if n_ort in MANUAL_ORT_NORM:
@@ -798,35 +894,60 @@ def compute_year_metrics(
 def compute_averages(
     records: dict[str, dict[str, Any]], years: list[int], excl_special: bool
 ) -> dict[str, dict[str, float]]:
+    """Bundesweite Vergleichswerte je Jahr.
+
+    - Volumen- und Anzahl-Kennzahlen (additiv): Durchschnitt je Bezirk mit mindestens einem Bank-Hauptsitz
+      ("Ø je Bezirk").
+    - Quoten, Pro-Kopf-Werte, Ø Institutsgröße und Wachstum: echte Deutschland-Werte aus den Bundessummen
+      (z. B. LDR = Σ Kredite ÷ Σ Einlagen, Pro-Kopf = Σ Volumen ÷ Σ Einwohner aller Bezirke).
+      Ein ungewichteter Mittelwert der Bezirkswerte würde Bezirke ohne Hauptsitz ignorieren und kleine
+      Bezirke überbetonen.
+    """
     field = "historyExclSpecial" if excl_special else "history"
-    metric_keys = [
-        "bilanzsummeMio",
-        "einlagenMio",
-        "spareinlagenMio",
-        "krediteMio",
-        "loanToDepositRatio",
-        "sparquotePct",
-        "avgBilanzsummeMio",
-        "bilanzsummePerCapita",
-        "einlagenPerCapita",
-        "kreditePerCapita",
-        "bankCount",
-        "yoyBilanzsummePct",
-        "yoyEinlagenPct",
-        "yoyKreditePct",
-    ]
-    out: dict[str, dict[str, float]] = {}
+    additive_keys = ["bilanzsummeMio", "einlagenMio", "spareinlagenMio", "krediteMio", "bankCount"]
+    total_population = sum(rec["population"] for rec in records.values())
+
+    totals_by_year: dict[str, dict[str, float]] = {}
     for yr in years:
         ys = str(yr)
-        out[ys] = {}
-        for mk in metric_keys:
-            vals = []
-            for rec in records.values():
-                ym = rec[field].get(ys)
-                if ym and ym["bankCount"] > 0 and ym.get(mk) is not None:
-                    vals.append(float(ym[mk]))
+        totals_by_year[ys] = {
+            k: sum(float(rec[field][ys][k]) for rec in records.values() if rec[field].get(ys))
+            for k in additive_keys
+        }
+
+    def growth(cur: float, prev: float | None) -> float | None:
+        return round(100.0 * (cur / prev - 1.0), 2) if prev and prev > 0 else None
+
+    out: dict[str, dict[str, float]] = {}
+    prev_tot: dict[str, float] | None = None
+    for yr in years:
+        ys = str(yr)
+        tot = totals_by_year[ys]
+        row: dict[str, float] = {}
+        for mk in additive_keys:
+            vals = [
+                float(rec[field][ys][mk])
+                for rec in records.values()
+                if rec[field].get(ys) and rec[field][ys]["bankCount"] > 0
+            ]
             if vals:
-                out[ys][mk] = round(sum(vals) / len(vals), 2)
+                row[mk] = round(sum(vals) / len(vals), 2)
+        if tot["einlagenMio"] > 0:
+            row["loanToDepositRatio"] = round(100.0 * tot["krediteMio"] / tot["einlagenMio"], 1)
+            row["sparquotePct"] = round(100.0 * tot["spareinlagenMio"] / tot["einlagenMio"], 1)
+        if tot["bankCount"] > 0:
+            row["avgBilanzsummeMio"] = round(tot["bilanzsummeMio"] / tot["bankCount"], 2)
+        if total_population > 0:
+            row["bilanzsummePerCapita"] = round(tot["bilanzsummeMio"] * 1e6 / total_population, 0)
+            row["einlagenPerCapita"] = round(tot["einlagenMio"] * 1e6 / total_population, 0)
+            row["kreditePerCapita"] = round(tot["krediteMio"] * 1e6 / total_population, 0)
+        if prev_tot is not None:
+            for key, src in (("yoyBilanzsummePct", "bilanzsummeMio"), ("yoyEinlagenPct", "einlagenMio"), ("yoyKreditePct", "krediteMio")):
+                g = growth(tot[src], prev_tot[src])
+                if g is not None:
+                    row[key] = g
+        out[ys] = row
+        prev_tot = tot
     return out
 
 
@@ -894,6 +1015,11 @@ def main() -> None:
         print("Unmatched examples (Ort | Name):")
         for o, n in unique_unmatched[:35]:
             print(f"  - {o!r} | {n}")
+    if AMBIGUOUS_RESOLUTIONS:
+        unique_amb = sorted({(o, n, a, tuple(c)) for n, o, a, c in AMBIGUOUS_RESOLUTIONS})
+        print(f"[review] {len(unique_amb)} Zuordnungen mit Gleichstand (bitte prüfen, ggf. BANK_AGS_OVERRIDES ergänzen):")
+        for o, n, a, c in unique_amb:
+            print(f"  - {o!r} | {n} -> {a} ({kreise_meta[a]['name']}); Kandidaten: {', '.join(c)}")
 
     # Aggregate Kreise
     kreise_records: dict[str, dict[str, Any]] = {}
@@ -918,8 +1044,8 @@ def main() -> None:
             m_excl = compute_year_metrics(yr, blist_excl, pop, prev_excl)
             hist[ys] = m_all
             hist_excl[ys] = m_excl
-            prev_all = m_all if m_all["bankCount"] > 0 else prev_all
-            prev_excl = m_excl if m_excl["bankCount"] > 0 else prev_excl
+            prev_all = m_all  # YoY immer gegen das unmittelbare Vorjahr (nicht gegen ältere Jahre)
+            prev_excl = m_excl
 
             banks_by_year[ys] = [
                 {
@@ -972,10 +1098,10 @@ def main() -> None:
             m_excl = compute_year_metrics(yr, blist_excl, pop, prev_excl)
             hist[ys] = m_all
             hist_excl[ys] = m_excl
-            prev_all = m_all if m_all["bankCount"] > 0 else prev_all
-            prev_excl = m_excl if m_excl["bankCount"] > 0 else prev_excl
+            prev_all = m_all  # YoY immer gegen das unmittelbare Vorjahr (nicht gegen ältere Jahre)
+            prev_excl = m_excl
 
-            # Keep top 50 banks per Bundesland per year to keep payload crisp while showing all leaders
+            # Alle Banken des Bundeslandes (Tabelle und Suche müssen zur angezeigten Bankanzahl passen)
             banks_by_year[ys] = [
                 {
                     "rank": b["rank"],
@@ -992,7 +1118,7 @@ def main() -> None:
                     "isSupraregional": b["isSupraregional"],
                     "boardCompensation": lookup_board_comp(b["name"], yr),
                 }
-                for b in blist[:60]
+                for b in blist
             ]
 
         laender_records[sc] = {

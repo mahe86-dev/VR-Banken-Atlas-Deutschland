@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alignDomainToStep,
   computeCagr,
   computeTotalChangePct,
   formatEurCompact,
   formatMetricValue,
   formatSignedPercent,
+  formatSignedPoints,
 } from './format';
 import { buildColorScale, buildHistogramBins, quantile } from './colorScale';
 
@@ -62,5 +64,23 @@ describe('Color scale and histogram helpers', () => {
     const bins = buildHistogramBins([1, 2, 2, 3, 10], 0, 10, 5);
     expect(bins).toHaveLength(5);
     expect(Math.max(...bins)).toBe(1);
+  });
+});
+
+describe('Slider-Wertebereich', () => {
+  it('richtet min/max auf die Schrittweite aus, damit das Maximum erreichbar ist', () => {
+    // Vorher: domainMax = 12481.7 bei step 50 → (max − min) kein Vielfaches von step,
+    // der größte Bezirk fiel beim Bewegen des rechten Reglers aus dem Filter.
+    expect(alignDomainToStep(12.3, 12481.65, 50)).toEqual([0, 12500]);
+    expect(alignDomainToStep(61.26, 112.04, 0.5)).toEqual([61, 112.5]);
+    expect(alignDomainToStep(0.3, 0.7, 0.1)).toEqual([0.3, 0.7]);
+    expect(alignDomainToStep(-3.27, 8.01, 0.5)).toEqual([-3.5, 8.5]);
+    expect(alignDomainToStep(5, 5, 1)).toEqual([5, 6]);
+  });
+
+  it('formatiert Differenzen von Quoten in Prozentpunkten', () => {
+    expect(formatSignedPoints(1.23)).toBe('+1,2 %-Pkt.');
+    expect(formatSignedPoints(-0.5)).toBe('-0,5 %-Pkt.');
+    expect(formatSignedPoints(null)).toBe('—');
   });
 });

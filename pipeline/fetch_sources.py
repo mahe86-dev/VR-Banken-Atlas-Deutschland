@@ -19,7 +19,7 @@ GEO_DIR = RAW_DIR / "geo"
 REF_DIR = RAW_DIR / "ref"
 
 HEADERS = {
-    "User-Agent": "VR-Banken-Atlas-Research/1.0 (educational data visualization; contact: research@local)",
+    "User-Agent": "VR-Banken-Atlas-Research/1.0 (educational open-data visualization)",
 }
 
 
@@ -187,11 +187,48 @@ def fetch_reference_mappings() -> None:
         print(f"  [fail]  wikidata_banks.json: {exc}")
 
 
+SPARQL_DISTRICT_POPULATION = """
+SELECT ?item ?ags ?itemLabel ?pop ?popDate ?area WHERE {
+  ?item wdt:P440 ?ags .
+  FILTER(STRLEN(?ags) = 5)
+  ?item p:P1082 ?popStatement .
+  ?popStatement ps:P1082 ?pop .
+  OPTIONAL { ?popStatement pq:P585 ?popDate . }
+  OPTIONAL { ?item wdt:P2046 ?area . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "de". }
+}
+"""
+
+
+def fetch_district_populations(dest: Path | None = None) -> bool:
+    """Kreis-Einwohnerzahlen (Wikidata P1082 inkl. Stichtag P585) für geocode_aggregate.load_populations()."""
+    dest = dest or (REF_DIR / "wikidata_districts.json")
+    try:
+        r = requests.get(
+            "https://query.wikidata.org/sparql",
+            params={"query": SPARQL_DISTRICT_POPULATION, "format": "json"},
+            headers={**HEADERS, "Accept": "application/sparql-results+json"},
+            timeout=90,
+        )
+        r.raise_for_status()
+        rows = r.json()["results"]["bindings"]
+        if not rows:
+            print("  [fail]  wikidata_districts.json: leere Antwort")
+            return False
+        dest.write_text(r.text, encoding="utf-8")
+        print(f"  [ok]    {dest.name} ({len(rows)} rows)")
+        return True
+    except Exception as exc:
+        print(f"  [fail]  wikidata_districts.json: {exc}")
+        return False
+
+
 def main() -> None:
     ensure_dirs()
     fetch_bvr_current_and_historical()
     fetch_geodata()
     fetch_reference_mappings()
+    fetch_district_populations()
     print("\nDone fetching raw sources.")
 
 

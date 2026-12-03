@@ -64,7 +64,28 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
     [nationalByYear]
   );
 
-  const latest = nationalByYear['2025'] ?? Object.values(nationalByYear)[Object.values(nationalByYear).length - 1];
+  // Neuestes Berichtsjahr dynamisch bestimmen (nicht fest „2025“)
+  const latest = useMemo(() => {
+    const rows = Object.values(nationalByYear);
+    return rows.length ? rows.reduce((a, b) => (b.year > a.year ? b : a)) : undefined;
+  }, [nationalByYear]);
+  const latestYear = latest?.year;
+  const isPreliminary = Boolean(latest?.source?.includes('vorläufig'));
+  const yearLabel = latestYear ? `${latestYear}${isPreliminary ? ' (vorläufig)' : ''}` : '';
+  const firstYear = series[0]?.year;
+  const yearSpan = firstYear && latestYear ? `${firstYear}–${latestYear}` : '';
+  // CIR-Achse: Bereich aus den Daten, auf gerade Prozentwerte gerundet, Ticks in 2er-Schritten
+  const cirAxis = useMemo(() => {
+    const vals = series.map((p) => p.cirPct).filter((v): v is number => v !== null);
+    if (vals.length === 0) return { domain: [0, 100] as [number, number], ticks: undefined };
+    const lo = Math.floor((Math.min(...vals) - 1) / 2) * 2;
+    const hi = Math.ceil((Math.max(...vals) + 1) / 2) * 2;
+    const ticks: number[] = [];
+    for (let t = lo; t <= hi; t += 2) ticks.push(t);
+    return { domain: [lo, hi] as [number, number], ticks };
+  }, [series]);
+  const formatPctDbs = (v: number | undefined) =>
+    v === undefined ? null : `${v.toFixed(2).replace('.', ',')} % der DBS`;
   const gridColor = isDark ? '#1e3150' : '#e2e8f0';
   const axisColor = isDark ? '#8aa0be' : '#64748b';
 
@@ -91,7 +112,8 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
                 GuV-, Gewinn- &amp; Struktur-Benchmarks (BVR Gesamtmarkt)
               </h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Offizielle aggregierte Ertrags-, Kapital- und Strukturdaten aller deutschen Genossenschaftsbanken (2018–2025)
+                Vom BVR veröffentlichte aggregierte Ertrags- und Strukturdaten der Genossenschaftsbanken ({yearSpan});
+                Kapitalquoten: Genossenschaftliche FinanzGruppe (konsolidiert)
               </p>
             </div>
           </div>
@@ -110,21 +132,29 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
           {/* Headline KPI Cards (2025) */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Zinsüberschuss 2025</div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Zinsüberschuss {yearLabel}</div>
               <div className="font-mono-num mt-1 text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
                 {formatMetricValue(latest?.zinsueberschussMio, 'mio_eur', true)}
               </div>
-              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>1,76 % der DBS</div>
+              {formatPctDbs(latest?.zinsueberschussPctDbs) && (
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }} title="DBS = durchschnittliche Bilanzsumme">
+                  {formatPctDbs(latest?.zinsueberschussPctDbs)}
+                </div>
+              )}
             </div>
             <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Provisionsüberschuss 2025</div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Provisionsüberschuss {yearLabel}</div>
               <div className="font-mono-num mt-1 text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
                 {formatMetricValue(latest?.provisionsueberschussMio, 'mio_eur', true)}
               </div>
-              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>0,55 % der DBS</div>
+              {formatPctDbs(latest?.provisionsueberschussPctDbs) && (
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }} title="DBS = durchschnittliche Bilanzsumme">
+                  {formatPctDbs(latest?.provisionsueberschussPctDbs)}
+                </div>
+              )}
             </div>
             <div className="rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Jahresüberschuss v. St.</div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Jahresüberschuss v. St. {latestYear}</div>
               <div className="font-mono-num mt-1 text-lg font-bold" style={{ color: 'var(--accent-emerald)' }}>
                 {formatMetricValue(latest?.jahresueberschussVorSteuernMio, 'mio_eur', true)}
               </div>
@@ -140,8 +170,8 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
               <div className="font-mono-num mt-1 text-lg font-bold" style={{ color: 'var(--accent-primary)' }}>
                 {formatMetricValue(capital2025.cet1RatioPct, 'percent', true)}
               </div>
-              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                Eigenmittel: {formatMetricValue(capital2025.eigenmittelMio, 'mio_eur', true)}
+              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }} title={capital2025.source}>
+                FinanzGruppe konsolidiert · Eigenmittel {formatMetricValue(capital2025.eigenmittelMio, 'mio_eur', true)}
               </div>
             </div>
           </div>
@@ -151,7 +181,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
             {/* GuV Bar Chart */}
             <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
               <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Ertragsentwicklung 2018–2025 (Mrd. €)
+                Ertragsentwicklung {yearSpan} (Mrd. €)
               </h3>
               <div className="mt-3 h-56">
                 <ResponsiveContainer width="100%" height="100%">
@@ -179,14 +209,21 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
             {/* CIR & Consolidation Chart */}
             <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
               <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Effizienz: Cost-Income-Ratio (%) 2018–2025
+                Effizienz: Cost-Income-Ratio (%) {yearSpan}
               </h3>
+              <p className="mt-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                Verwaltungsaufwand ÷ (Zins- + Provisionsüberschuss), alle Jahre einheitlich berechnet
+              </p>
               <div className="mt-3 h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={series} margin={{ top: 6, right: 12, left: -10, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                     <XAxis dataKey="year" tick={{ fill: axisColor, fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[55, 72]} tick={{ fill: axisColor, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                    <YAxis
+                      domain={cirAxis.domain}
+                      ticks={cirAxis.ticks}
+                      allowDecimals={false}
+                      tick={{ fill: axisColor, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: isDark ? '#162540' : '#ffffff',
@@ -214,7 +251,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
             <div className="flex items-center gap-3 rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
               <Users className="h-5 w-5" style={{ color: 'var(--accent-primary)' }} />
               <div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Mitglieder (Teilhaber 2025)</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Mitglieder ({latestYear})</div>
                 <div className="font-mono-num text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                   {formatInteger(latest?.mitglieder)}
                 </div>
@@ -223,7 +260,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
             <div className="flex items-center gap-3 rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
               <Users className="h-5 w-5" style={{ color: 'var(--accent-emerald)' }} />
               <div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Beschäftigte (2025)</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Beschäftigte ({latestYear})</div>
                 <div className="font-mono-num text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                   {formatInteger(latest?.mitarbeiter)}
                 </div>
@@ -232,7 +269,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
             <div className="flex items-center gap-3 rounded-xl border p-3" style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}>
               <ShieldCheck className="h-5 w-5" style={{ color: 'var(--accent-gold)' }} />
               <div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Bankstellen (Filialen 2025)</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Bankstellen ({latestYear})</div>
                 <div className="font-mono-num text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                   {formatInteger(latest?.bankstellen)}
                 </div>
@@ -243,7 +280,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
           {/* Regionalverbände Table */}
           <div className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Regionalverbands-Benchmarks (2025)
+              Regionalverbands-Benchmarks
             </h3>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {regionalBenchmarks.map((rb) => (
@@ -253,7 +290,7 @@ export const BenchmarksModal: React.FC<BenchmarksModalProps> = ({
                   style={{ backgroundColor: 'var(--bg-surface-alt)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
-                    {rb.name}
+                    {rb.name} <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({rb.year})</span>
                   </div>
                   <div className="font-mono-num mt-1.5 text-sm font-bold" style={{ color: 'var(--accent-primary)' }}>
                     {rb.bilanzsummeMrd.toFixed(1).replace('.', ',')} Mrd. € Bilanzsumme

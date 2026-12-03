@@ -9,13 +9,15 @@ import {
   MetricKey,
 } from '../types/metrics';
 import { ColorScaleResult, buildHistogramBins } from '../utils/colorScale';
-import { formatMetricValue, getMetricStep } from '../utils/format';
+import { formatMetricValue } from '../utils/format';
 
 interface FilterSidebarProps {
   selectedMetric: MetricDefinition;
   onSelectMetric: (metric: MetricKey) => void;
   domainMin: number;
   domainMax: number;
+  /** Slider-Schrittweite; domainMin/domainMax sind bereits darauf ausgerichtet (siehe alignDomainToStep). */
+  step: number;
   range: [number, number];
   onChangeRange: (next: [number, number]) => void;
   onResetRange: () => void;
@@ -36,6 +38,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onSelectMetric,
   domainMin,
   domainMax,
+  step,
   range,
   onChangeRange,
   onResetRange,
@@ -48,11 +51,6 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   totalDistricts,
   onSelectDistrict,
 }) => {
-  const step = useMemo(
-    () => getMetricStep(selectedMetric, domainMin, domainMax),
-    [selectedMetric, domainMin, domainMax]
-  );
-
   const histogram = useMemo(
     () => buildHistogramBins(allValues, domainMin, domainMax, 28),
     [allValues, domainMin, domainMax]

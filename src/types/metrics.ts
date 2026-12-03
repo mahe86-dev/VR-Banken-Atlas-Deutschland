@@ -107,14 +107,21 @@ export interface NationalYearBenchmark {
   mitglieder?: number;
   mitarbeiter?: number;
   zinsueberschussMio?: number;
+  /** Zinsüberschuss in % der durchschnittlichen Bilanzsumme (nur wo vom BVR ausgewiesen) */
+  zinsueberschussPctDbs?: number;
   provisionsueberschussMio?: number;
+  /** Provisionsüberschuss in % der durchschnittlichen Bilanzsumme (nur wo vom BVR ausgewiesen) */
+  provisionsueberschussPctDbs?: number;
   verwaltungsaufwandMio?: number;
   teilbetriebsergebnisMio?: number;
   betriebsergebnisVorBewertungMio?: number;
   bewertungsergebnisMio?: number;
   jahresueberschussVorSteuernMio?: number;
   steuernMio?: number;
+  /** Zuführung (negativ) zum Fonds für allgemeine Bankrisiken (§ 340g HGB) */
+  zufuehrungFondsMio?: number;
   jahresueberschussNachSteuernMio?: number;
+  /** Cost-Income-Ratio = Verwaltungsaufwand ÷ (Zinsüberschuss + Provisionsüberschuss) × 100 */
   cirPct?: number;
   source?: string;
 }

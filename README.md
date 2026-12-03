@@ -8,7 +8,7 @@ Interaktive Choropleth-Visualisierung öffentlich zugänglicher Geschäftskennza
 
 - **Interaktive Deutschlandkarte (D3-Geo SVG):**
   - Flächenfärbung dynamisch gekoppelt an die ausgewählte Kennzahl (Executive-Finanz-Farbskalen, 96-%-Perzentil-Skalierung bei Bestandsgrößen, divergierende Skala bei YoY-Wachstumsraten).
-  - **Mouse-Over-Hervorhebung** mit goldener Kontur und Finanz-Tooltip (Bezirksname, Bundesrang, Kennzahlenwert, Anzahl VR-Banken, YoY-Delta).
+  - **Mouse-Over-Hervorhebung** mit goldener Kontur und Finanz-Tooltip (Bezirksname, Bundesrang, Kennzahlenwert, Anzahl VR-Banken, Bilanzwachstum zum Vorjahr).
   - **Zoom & Pan** (Mausrad / Pinch-to-Zoom + Zoom-Steuerung) sowie Umschaltung zwischen **400 Landkreisen** und **16 Bundesländern**.
   - Kreise ohne eigenen VR-Bank-Hauptsitz (Versorgung über Filialen benachbarter Institute) werden datengetreu neutral grau dargestellt.
 - **Filter-Dropdown & Dual-Range-Slider:**
@@ -17,7 +17,7 @@ Interaktive Choropleth-Visualisierung öffentlich zugänglicher Geschäftskennza
   - **Überregionale-Institute-Toggle** zum Ein-/Ausblenden von apoBank, BBBank, Sparda-, PSD- und Spezialbanken.
 - **Bezirk-Dossier Popup & Historischer Verlauf (2018–2025):**
   - Klick auf einen Bezirk öffnet ein schwebendes Detail-Popup mit allen 14 Kennzahlen, Vorjahres-Deltas, lokalem Jahres-Umschalter, der Tabelle aller im Bezirk ansässigen VR-Banken sowie dem GuV-Regionalverbands-Benchmark.
-  - Neben **jeder Kennzahl** befindet sich ein **„Visualisieren“**-Button, der den historischen Zeitverlauf über alle 8 Jahre (2018–2025) als Linien- oder Balkendiagramm (inkl. Gesamtveränderung, CAGR und optionalem Ø-Deutschland-Vergleich) anzeigt.
+  - Neben **jeder Kennzahl** befindet sich ein **„Visualisieren“**-Button, der den historischen Zeitverlauf über alle 8 Jahre (2018–2025) als Linien- oder Balkendiagramm (inkl. Gesamtveränderung, CAGR und optionaler Vergleichslinie, siehe [Methodik](#methodik--einschränkungen)) anzeigt.
 - **GuV- & Gewinn-Benchmarks:** Eigenes Executive-Modal mit den offiziellen bundesweiten BVR-Ertragsdaten (Zinsüberschuss, Provisionsüberschuss, Jahresüberschuss vor/nach Steuern, Cost-Income-Ratio), Mitglieder-, Mitarbeiter- und Filialzahlen, Harter Kernkapitalquote (CET1) sowie Regionalverbands-Kennzahlen (GVB, BWGV, Genoverband).
 - **Design & Mobile:** Helles **Executive-Finanz-Theme** als Standard (inkl. Dark-Mode-Umschalter), optimiert für Desktop und Smartphone (einklappbare mobile Filterleiste, mobile Suche).
 
@@ -32,8 +32,8 @@ VR_Banken/
 ├── pipeline/                     # Reproduzierbare Python-Datenpipeline (optional für Updates)
 │   ├── fetch_sources.py          # Abruf BVR-PDFs (2018–2025), BKG VG2500, GeoNames, Wikidata
 │   ├── parse_bvr.py              # PDF-Tabellenextraktion aller 8 Jahrgänge + BVR-GuV-Berichte
-│   ├── geocode_aggregate.py      # 100-%-AGS-Zuordnung (6.078 Datensätze) & Kennzahlen-Aggregation
-│   ├── validate_data.py          # Automatisierte Summen- und Integritätsprüfungen
+│   ├── geocode_aggregate.py      # AGS-Zuordnung aller 6.038 Bank-Jahres-Datensätze & Kennzahlen-Aggregation
+│   ├── validate_data.py          # Summen-, Plausibilitäts- und Regressionsprüfungen
 │   └── requirements.txt
 ├── public/data/                  # Fertig aufbereitete, statische Datensätze für die Web-App
 │   ├── vr_dataset.json           # Alle Bezirks-, Bank- und Benchmark-Daten (2018–2025)
@@ -49,7 +49,8 @@ VR_Banken/
 │   │   └── BenchmarksModal.tsx   # BVR GuV-, Gewinn-, CIR- und Kapital-Benchmark-Modal
 │   ├── hooks/useAtlasData.ts     # Ladelogik mit relativem BASE_URL-Pfad für GitHub Pages
 │   ├── types/metrics.ts          # TypeScript-Datenmodell & Kennzahlen-Katalog (14 Metriken)
-│   └── utils/                    # Zahlenformatierung, Farbskalen, Histogramm & Unit-Tests
+│   ├── utils/                    # Zahlenformatierung, Farbskalen, Histogramm & Unit-Tests
+│   └── dataset.test.ts           # Plausibilitätstests für public/data/vr_dataset.json (laufen in der CI)
 ├── VR-Banken-Atlas-starten.bat   # Windows-Doppelklick-Startskript
 ├── vite.config.ts                # Vite-Konfiguration (base: './' für GitHub Pages)
 └── package.json
@@ -84,7 +85,22 @@ pipeline\.venv\Scripts\python pipeline\fetch_sources.py
 pipeline\.venv\Scripts\python pipeline\parse_bvr.py
 pipeline\.venv\Scripts\python pipeline\geocode_aggregate.py
 pipeline\.venv\Scripts\python pipeline\validate_data.py
+npm run test
 ```
+
+`fetch_sources.py` lädt neben den BVR-PDFs und Geodaten auch die Kreis-Einwohnerzahlen von Wikidata (`pipeline/raw/ref/wikidata_districts.json`); `geocode_aggregate.py` verwendet je Kreis den jüngsten Stichtag. Mehrdeutige Ortszuordnungen gibt `geocode_aggregate.py` als `[review]`-Liste aus. Bei neuen Jahrgängen diese Liste prüfen und bei Bedarf `BANK_AGS_OVERRIDES` ergänzen.
+
+---
+
+## Methodik & Einschränkungen
+
+- **Zuordnung nach Hauptsitz:** Jede Bank wird vollständig dem Kreis ihres juristischen Sitzes zugerechnet (nicht nach Filialen aufgeteilt). Die Zuordnung erfolgt über Ortsname/PLZ (GeoNames) mit manuellen Korrekturen für mehrdeutige Orte. Sie liegt für alle Datensätze vor, ist aber nicht für jede Bank einzeln amtlich geprüft.
+- **Fusionen** verschieben Bilanzsummen zwischen Kreisen. Wachstumsraten (YoY) und Pro-Kopf-Werte einzelner Kreise spiegeln daher oft Fusionen und nicht organisches Wachstum wider. YoY wird immer gegen das direkte Vorjahr berechnet; hatte ein Kreis im Vorjahr keinen Hauptsitz, gibt es keine Wachstumsrate.
+- **Abdeckung:** Die BVR-Einzelbankliste enthält die BAG Hamm und die TeamBank nicht. Bankanzahl und Summen liegen deshalb um 2 Institute bzw. rund 1 % unter den offiziellen BVR-Gesamtwerten.
+- **Vergleichswerte in den Diagrammen:** Für additive Größen (Bilanzsumme, Einlagen, Kredite, Bankanzahl) ist der Vergleichswert der Durchschnitt je Kreis bzw. Bundesland *mit* VR-Hauptsitz. Für Quoten, Pro-Kopf-Werte und Wachstumsraten ist es der Wert für Deutschland insgesamt (Summe aller Banken ÷ Summe der Bezugsgröße).
+- **Quoten-Veränderungen** (LDR, Spareinlagen-Anteil) werden in Prozentpunkten angegeben.
+- **GuV-Benchmarks** stammen aus den BVR-Jahresberichten (2018–2023, jeweils endgültige Werte aus der Vorjahresspalte des Folgeberichts) bzw. der BVR-Ertragsentwicklung (2024, 2025 vorläufig). Die **Cost-Income-Ratio** wird für alle Jahre einheitlich als Verwaltungsaufwand ÷ (Zins- + Provisionsüberschuss) berechnet. Die Kapitalquoten (CET1, Eigenmittel) beziehen sich auf die konsolidierte Genossenschaftliche FinanzGruppe.
+- **Einwohner:** Wikidata (P1082) mit dem jeweils jüngsten verfügbaren Stichtag je Kreis; die Stichtage sind nicht ganz einheitlich.
 
 ---
 

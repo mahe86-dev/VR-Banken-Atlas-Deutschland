@@ -20,6 +20,8 @@ import {
   formatInteger,
   formatMetricValue,
   formatSignedPercent,
+  formatSignedPoints,
+  isGrowthMetric,
 } from '../utils/format';
 import { HistoryChartPanel } from './HistoryChartPanel';
 
@@ -83,16 +85,20 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
     [regionalBenchmarks, district.stateCode]
   );
 
-  // Compute YoY delta for display alongside each metric
-  const getYoYDelta = (metricId: MetricKey): number | null => {
+  // Veränderung zum Vorjahr: relative Änderung in % für Volumina/Pro-Kopf-Werte,
+  // absolute Änderung in Prozentpunkten für Quoten (LDR, Sparanteil) – eine relative
+  // Änderung einer Quote („LDR +2,4 %") wäre missverständlich.
+  const getYoYDelta = (metricId: MetricKey): { value: number; isPoints: boolean } | null => {
     if (!metrics || !prevMetrics || metrics.bankCount === 0 || prevMetrics.bankCount === 0) return null;
-    if (metricId === 'yoyBilanzsummePct' || metricId === 'yoyEinlagenPct' || metricId === 'yoyKreditePct') {
-      return null;
-    }
+    if (isGrowthMetric(metricId)) return null;
     const cur = metrics[metricId];
     const prev = prevMetrics[metricId];
-    if (cur === null || prev === null || prev <= 0) return null;
-    return ((cur - prev) / prev) * 100;
+    if (cur === null || cur === undefined || prev === null || prev === undefined) return null;
+    if (METRIC_MAP[metricId].unit === 'percent') {
+      return { value: cur - prev, isPoints: true };
+    }
+    if (prev <= 0) return null;
+    return { value: ((cur - prev) / prev) * 100, isPoints: false };
   };
 
   const hasBanks = Boolean(metrics && metrics.bankCount > 0);
@@ -201,6 +207,7 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
           {/* Active Historical Chart (opens right at the top when 'Visualisieren' is clicked!) */}
           {visualizedMetric && (
             <HistoryChartPanel
+              key={`${district.id}-${visualizedMetric.id}`}
               district={district}
               metric={visualizedMetric}
               years={years}
@@ -304,11 +311,12 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
                             {delta !== null && (
                               <span
                                 className="font-mono-num text-[11px] font-semibold"
+                                title={`Veränderung gegenüber ${selectedYear - 1}`}
                                 style={{
-                                  color: delta >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
+                                  color: delta.value >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)',
                                 }}
                               >
-                                {formatSignedPercent(delta)}
+                                {delta.isPoints ? formatSignedPoints(delta.value) : formatSignedPercent(delta.value)}
                               </span>
                             )}
                           </div>
@@ -483,7 +491,7 @@ export const DistrictPopup: React.FC<DistrictPopupProps> = ({
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent-gold)' }} />
                   <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                    GuV- &amp; Ertrags-Benchmark ({selectedYear} · Bund &amp; Regionalverband)
+                    GuV- &amp; Ertrags-Benchmark (Bund {selectedYear}{matchingRegional ? ' · Regionalverband' : ''})
                   </h3>
                 </div>
                 <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>

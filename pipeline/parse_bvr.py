@@ -48,6 +48,8 @@ def classify_bank_type(name: str) -> tuple[str, bool]:
         return ("sparda", True)
     if "psd bank" in low or "psd-bank" in low:
         return ("psd", True)
+    # Institute ohne regionales Geschäftsgebiet (Standes-, Kirchen-, Sozial- und Spezialbanken).
+    # Regionale Universalbanken (z. B. EVENORD-BANK Nürnberg) gehören bewusst NICHT hierher.
     supraregional_keywords = (
         "apotheker- und ärztebank",
         "apobank",
@@ -60,7 +62,7 @@ def classify_bank_type(name: str) -> tuple[str, bool]:
         "bank für kirche",
         "evangelische bank",
         "bank im bistum essen",
-        "steinfurt" if False else "darlehnskasse münster",
+        "darlehnskasse münster",
         "dkm darlehnskasse",
         "sozialbank",
         "bank für sozialwirtschaft",
@@ -68,10 +70,9 @@ def classify_bank_type(name: str) -> tuple[str, bool]:
         "edeka bank",
         "cronbank",
         "degussa",
-        "evenord",
         "mhb",
-        "genossenschaftsbank e.g. münchen" if False else "skg bank",
-        "vb mittelhessen" if False else "bausparkasse",
+        "skg bank",
+        "bausparkasse",
     )
     if any(k in low for k in supraregional_keywords):
         return ("spezial", True)
@@ -187,6 +188,18 @@ def parse_bvr_pdf(year: int, pdf_path: Path) -> list[dict[str, Any]]:
                     continue
 
                 bank_type, is_supra = classify_bank_type(name)
+                missing_cols = [
+                    col
+                    for col, val in (
+                        ("Einlagen", einlagen_t),
+                        ("Spareinlagen", spareinlagen_t),
+                        ("Kredite", kredite_t),
+                    )
+                    if val is None
+                ]
+                if missing_cols:
+                    # Fehlende Werte werden als 0 summiert; das verfälscht LDR/Sparquote des Bezirks.
+                    print(f"  [warn] {year} Rang {rank} {name}: keine Angabe für {', '.join(missing_cols)} (als 0 gezählt)")
                 banks.append(
                     {
                         "year": year,
@@ -207,7 +220,27 @@ def parse_bvr_pdf(year: int, pdf_path: Path) -> list[dict[str, Any]]:
     for b in banks:
         if b["rank"] not in by_rank:
             by_rank[b["rank"]] = b
-    return [by_rank[k] for k in sorted(by_rank.keys())]
+    ordered = [by_rank[k] for k in sorted(by_rank.keys())]
+    return drop_appended_stale_block(year, ordered)
+
+
+def drop_appended_stale_block(year: int, banks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The BVR list is strictly sorted by Bilanzsumme (descending).
+
+    Some archived PDFs (e.g. the 2018 list) contain a second, older list block appended after the
+    smallest bank, so the ranking "restarts" with larger values. Everything from the first
+    increase onwards is stale and must not be counted (otherwise banks are double-counted).
+    """
+    for i in range(1, len(banks)):
+        if banks[i]["bilanzsummeTsd"] > banks[i - 1]["bilanzsummeTsd"]:
+            dropped = banks[i:]
+            print(
+                f"  [warn] {year}: Rangfolge springt bei Rang {banks[i]['rank']} wieder nach oben "
+                f"({banks[i - 1]['bilanzsummeTsd']:,} -> {banks[i]['bilanzsummeTsd']:,} Tsd. €). "
+                f"{len(dropped)} angehängte Altzeilen werden verworfen."
+            )
+            return banks[:i]
+    return banks
 
 
 def parse_national_benchmarks() -> dict[str, Any]:
@@ -242,62 +275,88 @@ def parse_national_benchmarks() -> dict[str, Any]:
                 if yr in entw_by_year:
                     entw_by_year[yr]["mitarbeiter"] = parse_german_int(parts[1])
 
-    # 3. Official BVR GuV / Ertragsentwicklung (primäre Genossenschaftsbanken, in Mio. € & % der DBS)
-    # 2024 & 2025 directly parsed from Ertragsentwicklung_2025_.pdf; 2018-2023 from official BVR Jahrespressekonferenzen
+    # 3. Official BVR GuV / Ertragslage der Genossenschaftsbanken (in Mio. €).
+    # 2018–2023: endgültige Werte = Vorjahresspalte der Tabelle "Ertragslage" im jeweils folgenden
+    # BVR-Jahresbericht (die vorläufigen Zahlen der Jahrespressekonferenz werden später revidiert).
+    # 2024 & 2025 werden direkt aus Ertragsentwicklung_2025_.pdf gelesen (2025 vorläufig).
     guv_by_year: dict[int, dict[str, Any]] = {
         2018: {
-            "zinsueberschussMio": 16400,
-            "provisionsueberschussMio": 5190,
-            "verwaltungsaufwandMio": 15220,
-            "jahresueberschussVorSteuernMio": 6350,
-            "jahresueberschussNachSteuernMio": 2170,
-            "cirPct": 68.1,
-            "source": "BVR Jahreszahlen 2018",
+            "zinsueberschussMio": 16374,
+            "provisionsueberschussMio": 5160,
+            "verwaltungsaufwandMio": 14518,
+            "teilbetriebsergebnisMio": 7016,
+            "betriebsergebnisVorBewertungMio": 7427,
+            "bewertungsergebnisMio": -917,
+            "jahresueberschussVorSteuernMio": 6336,
+            "steuernMio": 2079,
+            "zufuehrungFondsMio": -2440,
+            "jahresueberschussNachSteuernMio": 1871,
+            "source": "BVR Jahresbericht 2019, Details, S. 2 (Vorjahresspalte)",
         },
         2019: {
             "zinsueberschussMio": 16261,
             "provisionsueberschussMio": 5455,
-            "verwaltungsaufwandMio": 15460,
-            "jahresueberschussVorSteuernMio": 7470,
+            "verwaltungsaufwandMio": 14857,
+            "teilbetriebsergebnisMio": 6859,
+            "betriebsergebnisVorBewertungMio": 7275,
+            "bewertungsergebnisMio": 457,
+            "jahresueberschussVorSteuernMio": 7557,
+            "steuernMio": 2124,
+            "zufuehrungFondsMio": -3065,
             "jahresueberschussNachSteuernMio": 2370,
-            "cirPct": 68.5,
-            "source": "BVR Jahreszahlen 2019",
+            "source": "BVR Jahresbericht 2020, S. 61 (Vorjahresspalte)",
         },
         2020: {
-            "zinsueberschussMio": 15950,
-            "provisionsueberschussMio": 5660,
-            "verwaltungsaufwandMio": 15380,
-            "jahresueberschussVorSteuernMio": 6280,
-            "jahresueberschussNachSteuernMio": 2057,
-            "cirPct": 68.7,
-            "source": "BVR Jahreszahlen 2020",
+            "zinsueberschussMio": 16029,
+            "provisionsueberschussMio": 5662,
+            "verwaltungsaufwandMio": 14898,
+            "teilbetriebsergebnisMio": 6793,
+            "betriebsergebnisVorBewertungMio": 7282,
+            "bewertungsergebnisMio": -735,
+            "jahresueberschussVorSteuernMio": 6355,
+            "steuernMio": 2024,
+            "zufuehrungFondsMio": -3125,
+            "jahresueberschussNachSteuernMio": 1206,
+            "source": "BVR Jahresbericht 2021, Details, S. 2 (Vorjahresspalte)",
         },
         2021: {
-            "zinsueberschussMio": 16300,
-            "provisionsueberschussMio": 6100,
-            "verwaltungsaufwandMio": 15650,
-            "jahresueberschussVorSteuernMio": 7700,
-            "jahresueberschussNachSteuernMio": 1620,
-            "cirPct": 66.8,
-            "source": "BVR Jahreszahlen 2021",
+            "zinsueberschussMio": 16327,
+            "provisionsueberschussMio": 6146,
+            "verwaltungsaufwandMio": 15242,
+            "teilbetriebsergebnisMio": 7231,
+            "betriebsergebnisVorBewertungMio": 7882,
+            "bewertungsergebnisMio": -17,
+            "jahresueberschussVorSteuernMio": 7742,
+            "steuernMio": 2012,
+            "zufuehrungFondsMio": -4100,
+            "jahresueberschussNachSteuernMio": 1630,
+            "source": "BVR Jahresbericht 2022, Geschäftsentwicklung, S. 2 (Vorjahresspalte)",
         },
         2022: {
-            "zinsueberschussMio": 17700,
-            "provisionsueberschussMio": 6300,
-            "verwaltungsaufwandMio": 15900,
-            "jahresueberschussVorSteuernMio": 4400,
-            "jahresueberschussNachSteuernMio": 2200,
-            "cirPct": 65.2,
-            "source": "BVR Jahreszahlen 2022",
+            "zinsueberschussMio": 17828,
+            "provisionsueberschussMio": 6240,
+            "verwaltungsaufwandMio": 15746,
+            "teilbetriebsergebnisMio": 8322,
+            "betriebsergebnisVorBewertungMio": 9441,
+            "bewertungsergebnisMio": -4052,
+            "jahresueberschussVorSteuernMio": 4538,
+            "steuernMio": 1114,
+            "zufuehrungFondsMio": -117,
+            "jahresueberschussNachSteuernMio": 3307,
+            "source": "BVR Jahresbericht 2023, Geschäftsentwicklung, S. 1 (Vorjahresspalte)",
         },
         2023: {
-            "zinsueberschussMio": 20300,
-            "provisionsueberschussMio": 6300,
-            "verwaltungsaufwandMio": 16500,
-            "jahresueberschussVorSteuernMio": 9300,
-            "jahresueberschussNachSteuernMio": 2000,
-            "cirPct": 61.9,
-            "source": "BVR Jahreszahlen 2023",
+            "zinsueberschussMio": 20337,
+            "provisionsueberschussMio": 6270,
+            "verwaltungsaufwandMio": 16696,
+            "teilbetriebsergebnisMio": 9911,
+            "betriebsergebnisVorBewertungMio": 11005,
+            "bewertungsergebnisMio": -1205,
+            "jahresueberschussVorSteuernMio": 9259,
+            "steuernMio": 2547,
+            "zufuehrungFondsMio": -4757,
+            "jahresueberschussNachSteuernMio": 1955,
+            "source": "BVR Jahresbericht 2024, Details, S. 1 (Vorjahresspalte)",
         },
     }
 
@@ -305,8 +364,8 @@ def parse_national_benchmarks() -> dict[str, Any]:
     ertrag_path = BVR_EXTRA_DIR / "Ertragsentwicklung_2025_.pdf"
     with pdfplumber.open(ertrag_path) as pdf:
         txt = pdf.pages[0].extract_text() or ""
-        parsed_2025: dict[str, float | int] = {}
-        parsed_2024: dict[str, float | int] = {}
+        parsed_2025: dict[str, Any] = {}
+        parsed_2024: dict[str, Any] = {}
         key_map = {
             "Zinsüberschuss": "zinsueberschussMio",
             "Provisionsüberschuss": "provisionsueberschussMio",
@@ -316,8 +375,10 @@ def parse_national_benchmarks() -> dict[str, Any]:
             "Bewertungsergebnis": "bewertungsergebnisMio",
             "Jahresüberschuss vor Steuern": "jahresueberschussVorSteuernMio",
             "Steuern vom Einkommen": "steuernMio",
+            "Zuführung Fonds": "zufuehrungFondsMio",
             "Jahresüberschuss nach Steuern": "jahresueberschussNachSteuernMio",
         }
+        pct_fields = {"zinsueberschussMio": "zinsueberschussPctDbs", "provisionsueberschussMio": "provisionsueberschussPctDbs"}
         for line in txt.splitlines():
             for prefix, field in key_map.items():
                 if line.strip().startswith(prefix):
@@ -330,15 +391,27 @@ def parse_national_benchmarks() -> dict[str, Any]:
                             parsed_2025[field] = v25
                         if v24 is not None:
                             parsed_2024[field] = v24
-        # Compute CIR = Verwaltungsaufwand / (Zinsüberschuss + Provisionsüberschuss) * 100
+                        if field in pct_fields:
+                            for d, tok in ((parsed_2025, tokens[-3]), (parsed_2024, tokens[-1])):
+                                try:
+                                    d[pct_fields[field]] = float(tok.replace(",", "."))
+                                except ValueError:
+                                    pass
         for yr, d in ((2024, parsed_2024), (2025, parsed_2025)):
-            if "verwaltungsaufwandMio" in d and "zinsueberschussMio" in d and "provisionsueberschussMio" in d:
-                d["cirPct"] = round(
-                    100.0 * d["verwaltungsaufwandMio"] / (d["zinsueberschussMio"] + d["provisionsueberschussMio"]),
-                    1,
-                )
-            d["source"] = "BVR Ertragsentwicklung 2025 (PDF)"
+            d["source"] = "BVR Ertragsentwicklung 2025 (PDF)" + (" – vorläufig" if yr == 2025 else "")
             guv_by_year[yr] = d
+
+    # Einheitliche CIR-Definition für alle Jahre (der BVR weist in diesen Tabellen keine CIR aus):
+    # CIR = Allg. Verwaltungsaufwendungen ÷ (Zinsüberschuss + Provisionsüberschuss) × 100
+    for yr, d in guv_by_year.items():
+        denom = d.get("zinsueberschussMio", 0) + d.get("provisionsueberschussMio", 0)
+        if "verwaltungsaufwandMio" in d and denom > 0:
+            d["cirPct"] = round(100.0 * d["verwaltungsaufwandMio"] / denom, 1)
+        # Plausibilitätsprüfung der GuV-Kaskade (Rundungsdifferenzen der BVR-Tabellen tolerieren)
+        if all(k in d for k in ("jahresueberschussVorSteuernMio", "steuernMio", "zufuehrungFondsMio", "jahresueberschussNachSteuernMio")):
+            calc = d["jahresueberschussVorSteuernMio"] - d["steuernMio"] + d["zufuehrungFondsMio"]
+            if abs(calc - d["jahresueberschussNachSteuernMio"]) > 100:
+                print(f"  [warn] GuV {yr}: vor Steuern − Steuern + Fonds = {calc} ≠ nach Steuern {d['jahresueberschussNachSteuernMio']}")
 
     # Regionalverband GuV Benchmarks (publicly reported 2024/2025 by GVB Bayern, BWGV Baden-Württemberg, Genoverband)
     regional_benchmarks = [

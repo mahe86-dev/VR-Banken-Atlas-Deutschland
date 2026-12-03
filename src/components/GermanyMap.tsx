@@ -26,6 +26,91 @@ interface GermanyMapProps {
 const VIEW_WIDTH = 720;
 const VIEW_HEIGHT = 860;
 
+interface FeaturePath {
+  id: string;
+  name: string;
+  type: string;
+  stateName: string;
+  d: string;
+}
+
+interface ChoroplethLayerProps {
+  featurePaths: FeaturePath[];
+  districts: Record<string, DistrictRecord>;
+  ys: string;
+  metricId: MetricDefinition['id'];
+  includeSpecialBanks: boolean;
+  rangeFilter: [number, number];
+  isRangeActive: boolean;
+  colorScale: ColorScaleResult;
+  emptyFill: string;
+  mutedFill: string;
+  onHover: React.Dispatch<React.SetStateAction<string | null>>;
+  onSelectDistrict: (id: string) => void;
+}
+
+/**
+ * Flächen-Layer der Karte (bis zu 400 Pfade). Als React.memo ausgelagert, damit Mausbewegungen
+ * (Tooltip-Position, Hover-Rahmen) und Zoom (Strichstärke wird vom Eltern-<g> geerbt) die Pfade
+ * nicht jedes Mal neu rendern.
+ */
+const ChoroplethLayer = React.memo(function ChoroplethLayer({
+  featurePaths,
+  districts,
+  ys,
+  metricId,
+  includeSpecialBanks,
+  rangeFilter,
+  isRangeActive,
+  colorScale,
+  emptyFill,
+  mutedFill,
+  onHover,
+  onSelectDistrict,
+}: ChoroplethLayerProps) {
+  return (
+    <>
+      {featurePaths.map((feat) => {
+        const dist = districts[feat.id];
+        const metrics = dist ? (includeSpecialBanks ? dist.history[ys] : dist.historyExclSpecial[ys]) : undefined;
+        const hasBank = Boolean(metrics && metrics.bankCount > 0);
+        const rawVal = hasBank && metrics ? metrics[metricId] : null;
+        const hasMetricVal = rawVal !== null && rawVal !== undefined && !Number.isNaN(rawVal);
+
+        const inRange = hasMetricVal && rawVal >= rangeFilter[0] - 1e-6 && rawVal <= rangeFilter[1] + 1e-6;
+
+        let fill = emptyFill;
+        let fillOpacity = 1;
+
+        if (hasMetricVal) {
+          if (!isRangeActive || inRange) {
+            fill = colorScale.getColor(rawVal);
+          } else {
+            fill = mutedFill;
+            fillOpacity = 0.45;
+          }
+        }
+
+        return (
+          <path
+            key={feat.id}
+            d={feat.d}
+            fill={fill}
+            fillOpacity={fillOpacity}
+            className="cursor-pointer transition-[fill,fill-opacity] duration-150"
+            onMouseEnter={() => onHover(feat.id)}
+            onMouseLeave={() => onHover((prev) => (prev === feat.id ? null : prev))}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectDistrict(feat.id);
+            }}
+          />
+        );
+      })}
+    </>
+  );
+});
+
 export const GermanyMap: React.FC<GermanyMapProps> = ({
   geoData,
   stateOverlayGeo,
@@ -59,7 +144,7 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
       geoData
     );
     const pg = geoPath(projection);
-    const fPaths = geoData.features.map((f) => ({
+    const fPaths: FeaturePath[] = geoData.features.map((f) => ({
       id: f.properties.id,
       name: f.properties.name,
       type: f.properties.type,
@@ -190,54 +275,26 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
         aria-label="Interaktive Deutschlandkarte der VR-Banken"
       >
         <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
-          {/* Base Choropleth Polygons */}
-          {featurePaths.map((feat) => {
-            const dist = districts[feat.id];
-            const metrics = dist
-              ? (includeSpecialBanks ? dist.history[ys] : dist.historyExclSpecial[ys])
-              : undefined;
-            const hasBank = Boolean(metrics && metrics.bankCount > 0);
-            const rawVal = hasBank && metrics ? metrics[selectedMetric.id] : null;
-            const hasMetricVal = rawVal !== null && rawVal !== undefined && !Number.isNaN(rawVal);
-
-            const inRange =
-              hasMetricVal && rawVal >= rangeFilter[0] - 1e-6 && rawVal <= rangeFilter[1] + 1e-6;
-
-            let fill = emptyFill;
-            let fillOpacity = 1;
-
-            if (hasMetricVal) {
-              if (!isRangeActive || inRange) {
-                fill = colorScale.getColor(rawVal);
-              } else {
-                fill = mutedFill;
-                fillOpacity = 0.45;
-              }
-            }
-
-            const isHovered = hoveredId === feat.id;
-
-            return (
-              <path
-                key={feat.id}
-                d={feat.d}
-                fill={fill}
-                fillOpacity={fillOpacity}
-                stroke="var(--map-stroke)"
-                strokeWidth={(statePaths.length > 0 ? 0.55 : 1.1) / Math.sqrt(transform.k)}
-                className="cursor-pointer transition-[fill,fill-opacity,filter] duration-150"
-                style={{
-                  filter: isHovered ? 'brightness(1.08)' : undefined,
-                }}
-                onMouseEnter={() => setHoveredId(feat.id)}
-                onMouseLeave={() => setHoveredId((prev) => (prev === feat.id ? null : prev))}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectDistrict(feat.id);
-                }}
-              />
-            );
-          })}
+          {/* Base Choropleth Polygons (Strichstärke wird vererbt, Layer ist memoisiert) */}
+          <g
+            stroke="var(--map-stroke)"
+            strokeWidth={(statePaths.length > 0 ? 0.55 : 1.1) / Math.sqrt(transform.k)}
+          >
+            <ChoroplethLayer
+              featurePaths={featurePaths}
+              districts={districts}
+              ys={ys}
+              metricId={selectedMetric.id}
+              includeSpecialBanks={includeSpecialBanks}
+              rangeFilter={rangeFilter}
+              isRangeActive={isRangeActive}
+              colorScale={colorScale}
+              emptyFill={emptyFill}
+              mutedFill={mutedFill}
+              onHover={setHoveredId}
+              onSelectDistrict={onSelectDistrict}
+            />
+          </g>
 
           {/* Crisp Bundesland Border Overlay (when viewing 400 Kreise) */}
           {statePaths.length > 0 && (
@@ -372,7 +429,7 @@ export const GermanyMap: React.FC<GermanyMapProps> = ({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span style={{ color: 'var(--text-muted)' }}>YoY: </span>
+                  <span style={{ color: 'var(--text-muted)' }}>Bilanz YoY: </span>
                   <span
                     className="font-mono-num font-semibold"
                     style={{

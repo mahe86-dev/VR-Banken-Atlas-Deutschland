@@ -3,7 +3,7 @@ import { Loader2, AlertTriangle, SlidersHorizontal, ChevronDown, ChevronUp } fro
 import { useAtlasData } from './hooks/useAtlasData';
 import { DistrictRecord, METRIC_MAP, MetricKey } from './types/metrics';
 import { buildColorScale } from './utils/colorScale';
-import { formatInteger, formatMetricValue } from './utils/format';
+import { alignDomainToStep, formatInteger, formatMetricValue, getMetricStep } from './utils/format';
 import { Granularity, HeaderBar } from './components/HeaderBar';
 import { FilterSidebar } from './components/FilterSidebar';
 import { GermanyMap } from './components/GermanyMap';
@@ -46,7 +46,7 @@ export default function App() {
   const stateOverlayGeo = granularity === 'kreise' ? laenderGeo : null;
 
   // Compute all non-null values for active metric + year + granularity
-  const { allValues, domainMin, domainMax } = useMemo(() => {
+  const { allValues, domainMin, domainMax, sliderStep } = useMemo(() => {
     const ys = String(selectedYear);
     const vals: number[] = [];
     for (const d of Object.values(activeDistricts)) {
@@ -59,11 +59,13 @@ export default function App() {
       }
     }
     if (vals.length === 0) {
-      return { allValues: [], domainMin: 0, domainMax: 100 };
+      return { allValues: [], domainMin: 0, domainMax: 100, sliderStep: 1 };
     }
-    const min = Math.floor(Math.min(...vals) * 10) / 10;
-    const max = Math.ceil(Math.max(...vals) * 10) / 10;
-    return { allValues: vals, domainMin: min, domainMax: max > min ? max : min + 1 };
+    const rawMin = Math.min(...vals);
+    const rawMax = Math.max(...vals);
+    const step = getMetricStep(METRIC_MAP[selectedMetricId], rawMin, rawMax);
+    const [min, max] = alignDomainToStep(rawMin, rawMax, step);
+    return { allValues: vals, domainMin: min, domainMax: max, sliderStep: step };
   }, [activeDistricts, selectedYear, selectedMetricId, includeSpecialBanks]);
 
   // Dual-thumb range filter state (resets cleanly when metric, granularity, or special-bank filter changes)
@@ -163,6 +165,20 @@ export default function App() {
       : dataset.nationalAverages.laenderExclSpecial;
 
   const yearBenchmark = dataset.benchmarks.nationalByYear[String(selectedYear)];
+  const isPreliminary = Boolean(yearBenchmark?.source?.includes('vorläufig'));
+
+  // Die Summen stammen aus der BVR-Einzelbankliste, die BAG Hamm und TeamBank nicht enthält –
+  // daher liegen sie leicht unter den offiziellen BVR-Gesamtwerten.
+  const summaryTooltip = [
+    'Summe aller Institute der BVR-Einzelbankliste (Zuordnung nach Hauptsitz), ohne BAG Hamm und TeamBank.',
+    yearBenchmark?.bilanzsummeMioOfficial
+      ? `Offizielle BVR-Gesamtbilanzsumme ${selectedYear}: ${formatMetricValue(yearBenchmark.bilanzsummeMioOfficial, 'mio_eur', true)}` +
+        (yearBenchmark.bankCountOfficial ? ` bei ${formatInteger(yearBenchmark.bankCountOfficial)} Instituten.` : '.')
+      : '',
+    includeSpecialBanks ? '' : 'Überregionale Institute (apoBank, BBBank, Sparda-, PSD- und Spezialbanken) sind ausgeblendet.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -191,11 +207,13 @@ export default function App() {
         }}
       >
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-xs">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1" title={summaryTooltip}>
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>Bilanzsumme ({selectedYear}): </span>
+              <span style={{ color: 'var(--text-muted)' }}>
+                Bilanzsumme ({selectedYear}{includeSpecialBanks ? '' : ', ohne überregionale Institute'}):{' '}
+              </span>
               <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>
-                {formatMetricValue(nationalTotals.bs, 'mio_eur', false)}
+                {formatMetricValue(nationalTotals.bs, 'mio_eur', true)}
               </strong>
             </div>
             <div>
@@ -219,9 +237,14 @@ export default function App() {
           </div>
 
           {yearBenchmark && (
-            <div className="hidden items-center gap-x-5 xl:flex">
+            <div
+              className="hidden items-center gap-x-5 xl:flex"
+              title={`Bundesweite GuV-Werte laut BVR (${yearBenchmark.source ?? 'BVR'}). CIR = Verwaltungsaufwand ÷ (Zins- + Provisionsüberschuss).`}
+            >
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>BVR Zinsüberschuss: </span>
+                <span style={{ color: 'var(--text-muted)' }}>
+                  BVR{isPreliminary ? ' (vorläufig)' : ''} Zinsüberschuss:{' '}
+                </span>
                 <strong className="font-mono-num" style={{ color: 'var(--accent-primary)' }}>
                   {formatMetricValue(yearBenchmark.zinsueberschussMio, 'mio_eur', true)}
                 </strong>
@@ -283,6 +306,7 @@ export default function App() {
             onSelectMetric={setSelectedMetricId}
             domainMin={domainMin}
             domainMax={domainMax}
+            step={sliderStep}
             range={rangeFilter}
             onChangeRange={setRangeFilter}
             onResetRange={() => setRangeFilter([domainMin, domainMax])}
@@ -311,7 +335,7 @@ export default function App() {
           isRangeActive={isRangeActive}
           colorScale={colorScale}
           selectedDistrictId={selectedDistrictId}
-          onSelectDistrict={(id) => setSelectedDistrictId(id)}
+          onSelectDistrict={setSelectedDistrictId}
           isDark={isDark}
         />
       </main>
